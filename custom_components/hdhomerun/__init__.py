@@ -182,7 +182,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         # devices can always find it to link to (see HDHomerunTunerEntity.device_info).
         dr.async_get(hass).async_get_or_create(
             config_entry_id=config_entry.entry_id,
-            **_main_device_info(config_entry, coordinator_general.data),
+            **_main_device_info_kwargs(config_entry, coordinator_general.data),
         )
 
     coordinator_tuner_status: DataUpdateCoordinator[HDHomeRunDevice | None] = (
@@ -231,23 +231,23 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
     return ret
 
 
-def _main_device_info(
+def _main_device_info_kwargs(
     config_entry: ConfigEntry, device: HDHomeRunDevice | None
-) -> DeviceInfo:
-    """Return the device information for the main HDHomeRun device."""
+) -> dict[str, Any]:
+    """Return keyword arguments for the main HDHomeRun device information."""
 
     if device is None:
-        return DeviceInfo()
+        return {}
 
-    return DeviceInfo(
-        configuration_url=device.base_url,
-        entry_type=DeviceEntryType.SERVICE,
-        identifiers={(DOMAIN, _require_config_entry_unique_id(config_entry))},
-        manufacturer=f"SiliconDust ({device.discovery_method.name})",
-        model=device.model,
-        name=config_entry.title,
-        sw_version=device.installed_version,
-    )
+    return {
+        "configuration_url": device.base_url,
+        "entry_type": DeviceEntryType.SERVICE,
+        "identifiers": {(DOMAIN, _require_config_entry_unique_id(config_entry))},
+        "manufacturer": f"SiliconDust ({device.discovery_method.name})",
+        "model": device.model,
+        "name": config_entry.title,
+        "sw_version": device.installed_version,
+    }
 
 
 # region #-- base entity --#
@@ -281,7 +281,9 @@ class HDHomerunEntity(CoordinatorEntity[DataUpdateCoordinator[HDHomeRunDevice | 
     @property
     def device_info(self) -> DeviceInfo:
         """Return the device information of the entity."""
-        return _main_device_info(self._config, self.coordinator.data)
+        return DeviceInfo(
+            **_main_device_info_kwargs(self._config, self.coordinator.data)
+        )
 
 
 class HDHomerunTunerEntity(
