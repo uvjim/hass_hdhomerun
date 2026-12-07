@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from typing import Any
 
 import homeassistant.helpers.device_registry as dr
 import homeassistant.helpers.entity_registry as er
@@ -319,27 +320,27 @@ class HDHomerunTunerEntity(
         """Return the device information of the entity."""
         unique_id = _require_config_entry_unique_id(self._config)
         device = self.coordinator.data
-        device_info = DeviceInfo(
-            identifiers={(DOMAIN, f"{unique_id}_{self._device_name}")},
-            manufacturer=(
+        device_info_kwargs: dict[str, Any] = {
+            "identifiers": {(DOMAIN, f"{unique_id}_{self._device_name}")},
+            "manufacturer": (
                 f"SiliconDust ({device.discovery_method.name})"
                 if device is not None
                 else "SiliconDust (discovery method unavailable)"
             ),
-            model=device.model if device is not None else "",
-            name=self._device_name,
-        )
+            "model": device.model if device is not None else "",
+            "name": self._device_name,
+        }
 
         # Link the tuner to the main HDHomeRun device.
         parent_identifier: tuple[str, str] = (DOMAIN, unique_id)
         if not _VIA_DEVICE_ID_SUPPORTED:
-            device_info["via_device"] = parent_identifier
+            device_info_kwargs["via_device"] = parent_identifier
         elif (
             parent_device := dr.async_get(self.hass).async_get_device_by_identifier(
                 parent_identifier, self._config.entry_id
             )
         ) is not None:
-            device_info["via_device_id"] = parent_device.id
+            device_info_kwargs["via_device_id"] = parent_device.id
         else:
             _LOGGER.debug(
                 "Main device %s not registered yet; not linking tuner %s to it",
@@ -347,7 +348,7 @@ class HDHomerunTunerEntity(
                 self._device_name,
             )
 
-        return device_info
+        return DeviceInfo(**device_info_kwargs)
 
 
 # endregion
