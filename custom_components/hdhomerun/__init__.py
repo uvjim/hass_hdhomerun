@@ -44,7 +44,9 @@ _LOGGER = logging.getLogger(__name__)
 
 # `DeviceInfo["via_device"]` is deprecated from HA Core 2026.8 (removed in 2027.8) in
 # favour of `via_device_id`; older versions reject the new key, so pick per version.
-_VIA_DEVICE_ID_SUPPORTED: bool = (MAJOR_VERSION, MINOR_VERSION) >= (2026, 8)
+_VIA_DEVICE_ID_SUPPORTED: bool = MAJOR_VERSION > 2026 or (
+    MAJOR_VERSION == 2026 and MINOR_VERSION >= 8
+)
 
 
 async def _async_reload(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
